@@ -414,6 +414,14 @@ function updateMemberColumn(showMember) {
   });
 }
 
+function normalizeLyricForCompare(el) {
+  if (!el) return "";
+  // Clone element so we can remove chord labels before comparing plain lyric text
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('.inline-chord').forEach(c => c.remove());
+  return clone.textContent.replace(/[\s\u00A0_]+/g, ' ').trim().toLowerCase();
+}
+
 function updateView() {
   const memberOn = document.getElementById('showMember') ? document.getElementById('showMember').checked : true;
   const chordsOn = document.getElementById('showChords') ? document.getElementById('showChords').checked : true;
@@ -421,6 +429,28 @@ function updateView() {
   const romanOn = document.getElementById('showRoman') ? document.getElementById('showRoman').checked : true;
   const englishOn = document.getElementById('showEnglish') ? document.getElementById('showEnglish').checked : true;
 
+// 1. Get lines enabled by the user's checkboxes
+    const checkedLines = [hangulEl, romanEl, englishEl].filter(el => el && !el.classList.contains('hidden'));
+
+    // 2. Hide duplicate lines (e.g. English-only lines repeated across H, R, and E)
+    const seenTexts = new Set();
+    const visibleLines = [];
+
+    checkedLines.forEach(el => {
+      const normalized = normalizeLyricForCompare(el);
+      if (normalized && seenTexts.has(normalized)) {
+        el.classList.add('hidden');
+      } else {
+        if (normalized) seenTexts.add(normalized);
+        visibleLines.push(el);
+      }
+    });
+
+    // 3. Apply bold primary styling to whichever line is now on top
+    if (visibleLines.length > 0) {
+      visibleLines[0].classList.add('primary-lyric');
+    }
+   
   document.body.classList.toggle('chords-disabled', !chordsOn);
 
   const keyContainer = document.getElementById('memberKeyContainer');
