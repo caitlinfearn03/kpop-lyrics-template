@@ -155,6 +155,10 @@ function isChordOnlyText(str) {
   return /^[\(\[\{]?\s*(x\d+|\d+x|x\s*\d+|riff|repeat|x2|x4|outro|intro|solo|instrumental|\d+)\s*[\)\]\}]?$/i.test(textWithoutChords);
 }
 
+function hasChordBrackets(str) {
+  return Boolean(str && /\[[^\]]+\]/.test(str));
+}
+
 function processInlineChords(text) {
   if (!text) return "";
 
@@ -238,6 +242,7 @@ function buildLyrics() {
   let currentMember = "";
   let title = "", artist = "", language = "Korean";
   let isEnglishOnly = false;
+  let hasSongChords = false;
 
   const blocks = songData.trim().split(/\n\s*\n/);
 
@@ -260,6 +265,9 @@ function buildLyrics() {
     });
   });
 
+  const hasMemberKey = Boolean(keyString.trim());
+  document.body.classList.toggle('no-member-key', !hasMemberKey);
+
   if (title) {
     const h1 = document.createElement('h1');
     h1.className = 'song-title';
@@ -276,7 +284,7 @@ function buildLyrics() {
   const topPanel = document.createElement('div');
   topPanel.className = 'top-control-panel';
 
-  if (keyString) {
+  if (hasMemberKey) {
     const keyContainer = document.createElement('div');
     keyContainer.className = 'member-key-container';
     keyContainer.id = 'memberKeyContainer';
@@ -301,35 +309,7 @@ function buildLyrics() {
     topPanel.appendChild(divider);
   }
 
-  const languageTogglesHtml = isEnglishOnly
-    ? ''
-    : `
-      <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
-      <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
-      <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
-    `;
-
-  const toolbarDiv = document.createElement('div');
-  toolbarDiv.className = 'song-toolbar';
-  toolbarDiv.innerHTML = `
-    <label class="toggle-pill"><input type="checkbox" id="showMember" checked onchange="updateView()"> Member</label>
-    <label class="toggle-pill"><input type="checkbox" id="showChords" checked onchange="updateView()"> Chords</label>
-    ${languageTogglesHtml}
-    <div class="toggle-pill">
-      Font: 
-      <button onclick="changeFontSize(-0.1)">-</button>
-      <span id="fontSizeLabel">100%</span>
-      <button onclick="changeFontSize(0.1)">+</button>
-    </div>
-    <div class="toggle-pill" id="transposeWidget">
-      Transpose: 
-      <button onclick="transpose(-1)">-</button>
-      <span id="transposeLabel">0</span>
-      <button onclick="transpose(1)">+</button>
-    </div>
-  `;
-  topPanel.appendChild(toolbarDiv);
-  headerContainer.appendChild(topPanel);
+  const parsedBlocks = [];
 
   blocks.forEach(blockStr => {
     const lines = blockStr.trim().split('\n');
@@ -353,17 +333,80 @@ function buildLyrics() {
 
     if (lineIsHeaderOrKey(lines)) return;
 
-    if (section) {
-      const sectionDiv = document.createElement('div');
-      sectionDiv.className = 'section-header';
-      sectionDiv.textContent = section;
-      lyricsContainer.appendChild(sectionDiv);
+    if (
+      hasChordBrackets(chordOnly) ||
+      hasChordBrackets(hangul) ||
+      hasChordBrackets(roman) ||
+      hasChordBrackets(english)
+    ) {
+      hasSongChords = true;
     }
 
     if (member) currentMember = member;
     else if (hangul || roman || english || chordOnly) member = currentMember;
 
     const isChordOnlyBlock = Boolean(chordOnly) || ((hangul || roman || english) && isChordOnlyText(hangul) && isChordOnlyText(roman) && isChordOnlyText(english));
+
+    if (section || member || hangul || roman || english || chordOnly) {
+      parsedBlocks.push({
+        section,
+        member,
+        hangul,
+        roman,
+        english,
+        chordOnly,
+        isChordOnlyBlock
+      });
+    }
+  });
+
+  const memberToggleHtml = hasMemberKey
+    ? `<label class="toggle-pill"><input type="checkbox" id="showMember" checked onchange="updateView()"> Member</label>`
+    : '';
+
+  const chordsToggleHtml = hasSongChords
+    ? `<label class="toggle-pill"><input type="checkbox" id="showChords" checked onchange="updateView()"> Chords</label>`
+    : '';
+
+  const languageTogglesHtml = isEnglishOnly
+    ? ''
+    : `
+      <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
+      <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
+      <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
+    `;
+
+  const toolbarDiv = document.createElement('div');
+  toolbarDiv.className = 'song-toolbar';
+  toolbarDiv.innerHTML = `
+    ${memberToggleHtml}
+    ${chordsToggleHtml}
+    ${languageTogglesHtml}
+    <div class="toggle-pill">
+      Font: 
+      <button onclick="changeFontSize(-0.1)">-</button>
+      <span id="fontSizeLabel">100%</span>
+      <button onclick="changeFontSize(0.1)">+</button>
+    </div>
+    <div class="toggle-pill" id="transposeWidget">
+      Transpose: 
+      <button onclick="transpose(-1)">-</button>
+      <span id="transposeLabel">0</span>
+      <button onclick="transpose(1)">+</button>
+    </div>
+  `;
+  topPanel.appendChild(toolbarDiv);
+  headerContainer.appendChild(topPanel);
+
+  parsedBlocks.forEach(item => {
+    const { section, member, hangul, roman, english, chordOnly, isChordOnlyBlock } = item;
+
+    if (section) {
+      const sectionDiv = document.createElement('div');
+      sectionDiv.className = 'section-header';
+      sectionDiv.textContent = section;
+      lyricsContainer.appendChild(sectionDiv);
+    }
 
     if (member || hangul || roman || english || chordOnly) {
       const blockDiv = document.createElement('div');
@@ -406,6 +449,8 @@ function toggleMemberFilter(emoji) {
 }
 
 function updateMemberColumn(showMember) {
+  if (document.body.classList.contains('no-member-key')) return;
+
   let lastMemberSeen = null;
   document.querySelectorAll('.line-block').forEach(block => {
     const col = block.querySelector('.member-col');
