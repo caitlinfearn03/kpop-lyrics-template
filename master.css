@@ -24,6 +24,11 @@ body {
   font-size: calc(16px * var(--base-font-scale));
 }
 
+/* Remove member emoji column indent when the song has no Key: metadata */
+body.no-member-key .member-col {
+  display: none;
+}
+
 /* ==========================================================================
    Typography & Headers
    ========================================================================== */
