@@ -2,6 +2,7 @@
    Master CSS File - Chord & Lyrics Renderer (Dark Mode)
    ========================================================================== */
 
+
 :root {
   --base-font-scale: 1;
   --chord-color: #b968d6;      /* Brighter purple for strong contrast on dark backgrounds */
