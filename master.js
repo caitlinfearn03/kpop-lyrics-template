@@ -234,21 +234,24 @@ function buildLyrics() {
   lyricsContainer.innerHTML = '';
   headerContainer.innerHTML = '';
 
-  let keyString = "";
-  let currentMember = "";
-  let title = "", artist = "";
+let keyString = "";
+let currentMember = "";
+let title = "", artist = "", language = "Korean";
 
-  const blocks = songData.trim().split(/\n\s*\n/);
-  
-  blocks.forEach(blockStr => {
-    const lines = blockStr.trim().split('\n');
-    lines.forEach(l => {
-      const line = l.trim();
-      if (line.startsWith('Title:')) title = line.replace('Title:', '').trim();
-      else if (line.startsWith('Artist:')) artist = line.replace('Artist:', '').trim();
-      else if (line.startsWith('Key:') || line.startsWith('K:')) keyString = line.replace(/^(Key:|K:)/, '').trim();
-    });
+const blocks = songData.trim().split(/\n\s*\n/);
+
+blocks.forEach(blockStr => {
+  const lines = blockStr.trim().split('\n');
+  lines.forEach(l => {
+    const line = l.trim();
+    if (line.startsWith('Title:')) title = line.replace('Title:', '').trim();
+    else if (line.startsWith('Artist:')) artist = line.replace('Artist:', '').trim();
+    else if (line.startsWith('Language:') || line.startsWith('Lang:')) {
+      language = line.replace(/^(Language:|Lang:)/, '').trim() || "Korean";
+    }
+    else if (line.startsWith('Key:') || line.startsWith('K:')) keyString = line.replace(/^(Key:|K:)/, '').trim();
   });
+});
 
   if (title) {
     const h1 = document.createElement('h1');
@@ -296,7 +299,7 @@ function buildLyrics() {
   toolbarDiv.innerHTML = `
     <label class="toggle-pill"><input type="checkbox" id="showMember" checked onchange="updateView()"> Member</label>
     <label class="toggle-pill"><input type="checkbox" id="showChords" checked onchange="updateView()"> Chords</label>
-    <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> Korean</label>
+    <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
     <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
     <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
     <div class="toggle-pill">
