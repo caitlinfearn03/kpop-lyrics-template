@@ -296,7 +296,7 @@ function buildLyrics() {
   toolbarDiv.innerHTML = `
     <label class="toggle-pill"><input type="checkbox" id="showMember" checked onchange="updateView()"> Member</label>
     <label class="toggle-pill"><input type="checkbox" id="showChords" checked onchange="updateView()"> Chords</label>
-    <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> Hangul</label>
+    <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> Korean</label>
     <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
     <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
     <div class="toggle-pill">
