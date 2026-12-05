@@ -256,7 +256,6 @@ function buildLyrics() {
   headerContainer.innerHTML = '';
 
   let keyString = "";
-  let currentMember = "";
   let title = "", artist = "", language = "Korean";
   let isEnglishOnly = false;
   let hasSongChords = false;
@@ -277,9 +276,23 @@ function buildLyrics() {
         } else if (rawLang) {
           language = rawLang;
         }
+      } else if (line.startsWith('Key:') || line.startsWith('K:')) {
+        keyString = line.replace(/^(Key:|K:)/, '').trim();
       }
-      else if (line.startsWith('Key:') || line.startsWith('K:')) keyString = line.replace(/^(Key:|K:)/, '').trim();
     });
+
+    if (!lineIsHeaderOrKey(lines)) {
+      blockStr.trim().split('\n').forEach(l => {
+        const line = l.trim();
+        let val = "";
+        if (line.startsWith('C:')) val = line.replace('C:', '').trim();
+        else if (line.startsWith('H:')) val = line.replace('H:', '').trim();
+        else if (line.startsWith('R:')) val = line.replace('R:', '').trim();
+        else if (line.startsWith('E:')) val = line.replace('E:', '').trim();
+        else if (line && !line.includes(':')) val = line;
+        if (hasChordBrackets(val)) hasSongChords = true;
+      });
+    }
   });
 
   const hasMemberKey = Boolean(keyString.trim());
@@ -326,57 +339,6 @@ function buildLyrics() {
     topPanel.appendChild(divider);
   }
 
-  const parsedBlocks = [];
-
-  blocks.forEach(blockStr => {
-    const lines = blockStr.trim().split('\n');
-    let section = "", member = "";
-    let hangul = "", roman = "", english = "", chordOnly = "";
-
-    lines.forEach(l => {
-      const line = l.trim();
-      if (line.startsWith('S:')) section = line.replace('S:', '').trim();
-      else if (line.startsWith('M:')) member = line.replace('M:', '').trim();
-      else if (line.startsWith('C:')) { chordOnly = line.replace('C:', '').trim(); }
-      else if (line.startsWith('H:')) { hangul = line.replace('H:', '').trim(); }
-      else if (line.startsWith('R:')) { roman = line.replace('R:', '').trim(); }
-      else if (line.startsWith('E:')) { english = line.replace('E:', '').trim(); }
-      else if (line && !line.includes(':')) {
-        if (!hangul) hangul = line;
-        else if (!roman) roman = line;
-        else if (!english) english = line;
-      }
-    });
-
-    if (lineIsHeaderOrKey(lines)) return;
-
-    if (
-      hasChordBrackets(chordOnly) ||
-      hasChordBrackets(hangul) ||
-      hasChordBrackets(roman) ||
-      hasChordBrackets(english)
-    ) {
-      hasSongChords = true;
-    }
-
-    if (member) currentMember = member;
-    else if (hangul || roman || english || chordOnly) member = currentMember;
-
-    const isChordOnlyBlock = Boolean(chordOnly) || ((hangul || roman || english) && isChordOnlyText(hangul) && isChordOnlyText(roman) && isChordOnlyText(english));
-
-    if (section || member || hangul || roman || english || chordOnly) {
-      parsedBlocks.push({
-        section,
-        member,
-        hangul,
-        roman,
-        english,
-        chordOnly,
-        isChordOnlyBlock
-      });
-    }
-  });
-
   const memberToggleHtml = hasMemberKey
     ? `<label class="toggle-pill"><input type="checkbox" id="showMember" checked onchange="updateView()"> Member</label>`
     : '';
@@ -421,8 +383,29 @@ function buildLyrics() {
   topPanel.appendChild(toolbarDiv);
   headerContainer.appendChild(topPanel);
 
-  parsedBlocks.forEach(item => {
-    const { section, member, hangul, roman, english, chordOnly, isChordOnlyBlock } = item;
+  let currentMember = "";
+
+  blocks.forEach(blockStr => {
+    const lines = blockStr.trim().split('\n');
+    let section = "", member = "";
+    let hangul = "", roman = "", english = "", chordOnly = "";
+
+    lines.forEach(l => {
+      const line = l.trim();
+      if (line.startsWith('S:')) section = line.replace('S:', '').trim();
+      else if (line.startsWith('M:')) member = line.replace('M:', '').trim();
+      else if (line.startsWith('C:')) chordOnly = line.replace('C:', '').trim();
+      else if (line.startsWith('H:')) hangul = line.replace('H:', '').trim();
+      else if (line.startsWith('R:')) roman = line.replace('R:', '').trim();
+      else if (line.startsWith('E:')) english = line.replace('E:', '').trim();
+      else if (line && !line.includes(':')) {
+        if (!hangul) hangul = line;
+        else if (!roman) roman = line;
+        else if (!english) english = line;
+      }
+    });
+
+    if (lineIsHeaderOrKey(lines)) return;
 
     if (section) {
       const sectionDiv = document.createElement('div');
@@ -430,6 +413,11 @@ function buildLyrics() {
       sectionDiv.textContent = section;
       lyricsContainer.appendChild(sectionDiv);
     }
+
+    if (member) currentMember = member;
+    else if (hangul || roman || english || chordOnly) member = currentMember;
+
+    const isChordOnlyBlock = Boolean(chordOnly) || ((hangul || roman || english) && isChordOnlyText(hangul) && isChordOnlyText(roman) && isChordOnlyText(english));
 
     if (member || hangul || roman || english || chordOnly) {
       const blockDiv = document.createElement('div');
@@ -453,8 +441,10 @@ function buildLyrics() {
 
 function lineIsHeaderOrKey(lines) {
   for (let i = 0; i < lines.length; i++) {
-    let l = lines[i];
-    if (l.startsWith('Title:') || l.startsWith('Artist:') || l.startsWith('Key:') || l.startsWith('K:')) return true;
+    const l = lines[i].trim();
+    if (l.startsWith('Title:') || l.startsWith('Artist:') || l.startsWith('Key:') || l.startsWith('K:') || l.startsWith('Language:') || l.startsWith('Lang:')) {
+      return true;
+    }
   }
   return false;
 }
