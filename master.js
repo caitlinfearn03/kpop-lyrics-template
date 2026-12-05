@@ -152,12 +152,12 @@ function isChordOnlyText(str) {
   if (!str) return true;
   const textWithoutChords = str.replace(/\[[^\]]*\]/g, '').trim();
   if (textWithoutChords === '') return true;
-  return /^[\(\[\{]?\s*(x\d+\vert{}\d+x\vert{}x\s*\d+\vert{}riff\vert{}repeat\vert{}x2\vert{}x4\vert{}outro\vert{}intro\vert{}solo\vert{}instrumental\vert{}\d+)\s*[\)\]\}]?$/i.test(textWithoutChords);
+  return /^[\(\[\{]?\s*(x\d+|\d+x|x\s*\d+|riff|repeat|x2|x4|outro|intro|solo|instrumental|\d+)\s*[\)\]\}]?$/i.test(textWithoutChords);
 }
 
 function processInlineChords(text) {
   if (!text) return "";
-  
+
   let trailingExtra = "";
   const trailingMatch = text.match(/(\s*[\(\[\{]?\s*x\d+\s*[\)\]\}]?\s*)$/i);
   if (trailingMatch && !text.endsWith(']')) {
@@ -181,7 +181,7 @@ function processInlineChords(text) {
     if (token.startsWith('[') && token.endsWith(']')) {
       const chord = token.slice(1, -1);
       const currentChord = transposeChordName(chord, transposeSteps);
-      
+
       let fullNextToken = tokens[i + 1] || "";
       let chordText = "";
 
@@ -234,24 +234,31 @@ function buildLyrics() {
   lyricsContainer.innerHTML = '';
   headerContainer.innerHTML = '';
 
-let keyString = "";
-let currentMember = "";
-let title = "", artist = "", language = "Korean";
+  let keyString = "";
+  let currentMember = "";
+  let title = "", artist = "", language = "Korean";
+  let isEnglishOnly = false;
 
-const blocks = songData.trim().split(/\n\s*\n/);
+  const blocks = songData.trim().split(/\n\s*\n/);
 
-blocks.forEach(blockStr => {
-  const lines = blockStr.trim().split('\n');
-  lines.forEach(l => {
-    const line = l.trim();
-    if (line.startsWith('Title:')) title = line.replace('Title:', '').trim();
-    else if (line.startsWith('Artist:')) artist = line.replace('Artist:', '').trim();
-    else if (line.startsWith('Language:') || line.startsWith('Lang:')) {
-      language = line.replace(/^(Language:|Lang:)/, '').trim() || "Korean";
-    }
-    else if (line.startsWith('Key:') || line.startsWith('K:')) keyString = line.replace(/^(Key:|K:)/, '').trim();
+  blocks.forEach(blockStr => {
+    const lines = blockStr.trim().split('\n');
+    lines.forEach(l => {
+      const line = l.trim();
+      if (line.startsWith('Title:')) title = line.replace('Title:', '').trim();
+      else if (line.startsWith('Artist:')) artist = line.replace('Artist:', '').trim();
+      else if (line.startsWith('Language:') || line.startsWith('Lang:')) {
+        const rawLang = line.replace(/^(Language:|Lang:)/, '').trim();
+        if (rawLang.toLowerCase() === 'english') {
+          isEnglishOnly = true;
+          language = 'English';
+        } else if (rawLang) {
+          language = rawLang;
+        }
+      }
+      else if (line.startsWith('Key:') || line.startsWith('K:')) keyString = line.replace(/^(Key:|K:)/, '').trim();
+    });
   });
-});
 
   if (title) {
     const h1 = document.createElement('h1');
@@ -279,7 +286,7 @@ blocks.forEach(blockStr => {
       const parts = trimmed.split('=');
       let emoji = parts.length === 2 ? parts[0].trim() : trimmed.split(/\s/)[0];
       let name = parts.length === 2 ? parts[1].trim() : trimmed.substring(emoji.length).trim();
-      
+
       const keyItem = document.createElement('span');
       keyItem.className = 'member-key-item';
       keyItem.setAttribute('data-emoji', emoji);
@@ -288,20 +295,26 @@ blocks.forEach(blockStr => {
       keyContainer.appendChild(keyItem);
     });
     topPanel.appendChild(keyContainer);
-    
+
     const divider = document.createElement('hr');
     divider.className = 'control-divider';
     topPanel.appendChild(divider);
   }
+
+  const languageTogglesHtml = isEnglishOnly
+    ? ''
+    : `
+      <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
+      <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
+      <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
+    `;
 
   const toolbarDiv = document.createElement('div');
   toolbarDiv.className = 'song-toolbar';
   toolbarDiv.innerHTML = `
     <label class="toggle-pill"><input type="checkbox" id="showMember" checked onchange="updateView()"> Member</label>
     <label class="toggle-pill"><input type="checkbox" id="showChords" checked onchange="updateView()"> Chords</label>
-    <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
-    <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
-    <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
+    ${languageTogglesHtml}
     <div class="toggle-pill">
       Font: 
       <button onclick="changeFontSize(-0.1)">-</button>
@@ -416,7 +429,6 @@ function updateMemberColumn(showMember) {
 
 function normalizeLyricForCompare(el) {
   if (!el) return "";
-  // Clone element so we can remove chord labels before comparing plain lyric text
   const clone = el.cloneNode(true);
   clone.querySelectorAll('.inline-chord').forEach(c => c.remove());
   return clone.textContent.replace(/[\s\u00A0_]+/g, ' ').trim().toLowerCase();
@@ -429,28 +441,6 @@ function updateView() {
   const romanOn = document.getElementById('showRoman') ? document.getElementById('showRoman').checked : true;
   const englishOn = document.getElementById('showEnglish') ? document.getElementById('showEnglish').checked : true;
 
-// 1. Get lines enabled by the user's checkboxes
-    const checkedLines = [hangulEl, romanEl, englishEl].filter(el => el && !el.classList.contains('hidden'));
-
-    // 2. Hide duplicate lines (e.g. English-only lines repeated across H, R, and E)
-    const seenTexts = new Set();
-    const visibleLines = [];
-
-    checkedLines.forEach(el => {
-      const normalized = normalizeLyricForCompare(el);
-      if (normalized && seenTexts.has(normalized)) {
-        el.classList.add('hidden');
-      } else {
-        if (normalized) seenTexts.add(normalized);
-        visibleLines.push(el);
-      }
-    });
-
-    // 3. Apply bold primary styling to whichever line is now on top
-    if (visibleLines.length > 0) {
-      visibleLines[0].classList.add('primary-lyric');
-    }
-   
   document.body.classList.toggle('chords-disabled', !chordsOn);
 
   const keyContainer = document.getElementById('memberKeyContainer');
@@ -464,7 +454,7 @@ function updateView() {
       block.classList.toggle('hidden', !chordsOn);
       return;
     }
-    
+
     const hangulEl = block.querySelector('.hangul');
     const romanEl = block.querySelector('.romanized');
     const englishEl = block.querySelector('.english');
@@ -473,7 +463,20 @@ function updateView() {
     if (romanEl) { romanEl.classList.toggle('hidden', !romanOn); romanEl.classList.remove('primary-lyric'); }
     if (englishEl) { englishEl.classList.toggle('hidden', !englishOn); englishEl.classList.remove('primary-lyric'); }
 
-    const visibleLines = [hangulEl, romanEl, englishEl].filter(el => el && !el.classList.contains('hidden'));
+    const checkedLines = [hangulEl, romanEl, englishEl].filter(el => el && !el.classList.contains('hidden'));
+    const seenTexts = new Set();
+    const visibleLines = [];
+
+    checkedLines.forEach(el => {
+      const normalized = normalizeLyricForCompare(el);
+      if (normalized && seenTexts.has(normalized)) {
+        el.classList.add('hidden');
+      } else {
+        if (normalized) seenTexts.add(normalized);
+        visibleLines.push(el);
+      }
+    });
+
     if (visibleLines.length > 0) {
       visibleLines[0].classList.add('primary-lyric');
     }
@@ -497,17 +500,11 @@ function updateView() {
   fixChordCollisions();
 }
 
-/**
- * Updated Collision Logic: 
- * Detects if a chord has wrapped to a new line visually (rect.top variance)
- * and resets the spacing logic so chords display correctly on smaller screens.
- */
 function fixChordCollisions() {
   setTimeout(() => {
     const lines = document.querySelectorAll('.lyric-line');
-    const minSpacing = 6; 
+    const minSpacing = 6;
 
-    // Reset transforms
     lines.forEach(line => {
       const chords = line.querySelectorAll('.inline-chord');
       chords.forEach(chord => {
@@ -515,21 +512,19 @@ function fixChordCollisions() {
       });
     });
 
-    // Measure boundaries and push overlapping chords
     lines.forEach(line => {
       let lastChordRightEdge = -9999;
       let lastChordTop = -9999;
       const activeChords = line.querySelectorAll('.inline-chord:not(.hidden)');
-      
+
       activeChords.forEach(chord => {
         const rect = chord.getBoundingClientRect();
-        
-        // Wrap detection: if the chord dropped to a new visual line, reset the right edge constraint
+
         if (Math.abs(rect.top - lastChordTop) > 12) {
           lastChordRightEdge = -9999;
           lastChordTop = rect.top;
         }
-        
+
         if (rect.left < lastChordRightEdge) {
           const shiftAmount = lastChordRightEdge - rect.left;
           chord.style.transform = `translateX(${shiftAmount}px)`;
