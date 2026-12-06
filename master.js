@@ -456,27 +456,42 @@ function buildLyrics() {
   const settingsBody = document.createElement('div');
   settingsBody.className = 'settings-panel-body';
 
+  // 1. Lyrics section
   if (!isEnglishOnly) {
-    const toolbarDiv = document.createElement('div');
-    toolbarDiv.className = 'song-toolbar';
-    toolbarDiv.innerHTML = `
-      <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
-      <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
-      <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
+    const lyricsSection = document.createElement('div');
+    lyricsSection.className = 'settings-section';
+    lyricsSection.innerHTML = `
+      <div class="settings-section-header">
+        <span class="settings-section-title">Lyrics</span>
+      </div>
+      <div class="song-toolbar">
+        <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
+        <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
+        <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
+      </div>
     `;
-    settingsBody.appendChild(toolbarDiv);
+    settingsBody.appendChild(lyricsSection);
   }
 
-  // Member section: Member tick box + member key filter pills
+  // 2. Members section (tick box in section header + member key filter pills)
   if (hasMemberKey) {
+    const membersSection = document.createElement('div');
+    membersSection.className = 'settings-section';
+
+    const membersHeader = document.createElement('div');
+    membersHeader.className = 'settings-section-header';
+    membersHeader.innerHTML = `
+      <span class="settings-section-title">Members</span>
+      <label class="header-checkbox-toggle">
+        <input type="checkbox" id="showMember" checked onchange="updateView()">
+        <span>Show</span>
+      </label>
+    `;
+    membersSection.appendChild(membersHeader);
+
     const keyContainer = document.createElement('div');
     keyContainer.className = 'member-key-container';
     keyContainer.id = 'memberKeyContainer';
-
-    const memberCheckboxLabel = document.createElement('label');
-    memberCheckboxLabel.className = 'toggle-pill';
-    memberCheckboxLabel.innerHTML = `<input type="checkbox" id="showMember" checked onchange="updateView()"> Member`;
-    keyContainer.appendChild(memberCheckboxLabel);
 
     keyString.split(/[\|,;]/).forEach(item => {
       const trimmed = item.trim();
@@ -492,24 +507,33 @@ function buildLyrics() {
       keyItem.innerHTML = `<span class="member-key-emoji">${emoji}</span> ${name}`;
       keyContainer.appendChild(keyItem);
     });
-    settingsBody.appendChild(keyContainer);
+
+    membersSection.appendChild(keyContainer);
+    settingsBody.appendChild(membersSection);
   }
 
-  // Chords section: Chords tick box + Transpose controls
+  // 3. Chords section (tick box in section header + Transpose control)
   if (hasSongChords) {
-    const chordSubbar = document.createElement('div');
-    chordSubbar.className = 'chord-subbar';
-    chordSubbar.id = 'chordSubbar';
-    chordSubbar.innerHTML = `
-      <label class="toggle-pill"><input type="checkbox" id="showChords" checked onchange="updateView()"> Chords</label>
-      <div class="toggle-pill" id="transposeWidget">
-        Transpose: 
-        <button onclick="transpose(-1)">-</button>
-        <span id="transposeLabel">0</span>
-        <button onclick="transpose(1)">+</button>
+    const chordsSection = document.createElement('div');
+    chordsSection.className = 'settings-section';
+    chordsSection.innerHTML = `
+      <div class="settings-section-header">
+        <span class="settings-section-title">Chords</span>
+        <label class="header-checkbox-toggle">
+          <input type="checkbox" id="showChords" checked onchange="updateView()">
+          <span>Show</span>
+        </label>
+      </div>
+      <div class="chord-subbar" id="chordSubbar">
+        <div class="toggle-pill" id="transposeWidget">
+          Transpose: 
+          <button onclick="transpose(-1)">-</button>
+          <span id="transposeLabel">0</span>
+          <button onclick="transpose(1)">+</button>
+        </div>
       </div>
     `;
-    settingsBody.appendChild(chordSubbar);
+    settingsBody.appendChild(chordsSection);
   }
 
   topPanel.appendChild(settingsBody);
@@ -635,16 +659,10 @@ function updateView() {
   document.body.classList.toggle('chords-disabled', !chordsOn);
 
   const keyContainer = document.getElementById('memberKeyContainer');
-  if (keyContainer) {
-    keyContainer.querySelectorAll('.member-key-item').forEach(item => {
-      item.classList.toggle('hidden', !memberOn);
-    });
-  }
+  if (keyContainer) keyContainer.classList.toggle('hidden', !memberOn);
 
-  const transposeWidget = document.getElementById('transposeWidget');
-  if (transposeWidget) {
-    transposeWidget.classList.toggle('hidden', !chordsOn);
-  }
+  const chordSubbar = document.getElementById('chordSubbar');
+  if (chordSubbar) chordSubbar.classList.toggle('hidden', !chordsOn);
 
   document.querySelectorAll('.line-block').forEach(block => {
     const isChordOnly = block.getAttribute('data-chord-only') === 'true';
