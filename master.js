@@ -232,6 +232,70 @@ function processInlineChords(text) {
   return result;
 }
 
+function parseCreditLine(line, creditsList) {
+  const creditMatch = line.match(/^(Credits?|Lyrics|Composed(?:\s+by)?|Composer|Arranged(?:\s+by)?|Arranger|Produced(?:\s+by)?|Producer):\s*(.+)$/i);
+  if (!creditMatch) return false;
+
+  const rawRole = creditMatch[1].trim();
+  const names = creditMatch[2].trim();
+  if (!names) return true;
+
+  if (/^credits?$/i.test(rawRole)) {
+    names.split('|').forEach(part => {
+      const segment = part.trim();
+      if (!segment) return;
+      const subMatch = segment.match(/^([^:]+):\s*(.+)$/);
+      if (subMatch) {
+        creditsList.push({ role: subMatch[1].trim(), names: subMatch[2].trim() });
+      } else {
+        creditsList.push({ role: '', names: segment });
+      }
+    });
+  } else {
+    creditsList.push({ role: rawRole, names });
+  }
+
+  return true;
+}
+
+function renderCreditsCard(creditsList, container) {
+  if (!creditsList || creditsList.length === 0 || !container) return;
+
+  const card = document.createElement('section');
+  card.className = 'song-credits-card';
+  card.setAttribute('aria-label', 'Song Credits');
+
+  const heading = document.createElement('h3');
+  heading.className = 'song-credits-title';
+  heading.textContent = 'Credits';
+  card.appendChild(heading);
+
+  const list = document.createElement('div');
+  list.className = 'song-credits-list';
+
+  creditsList.forEach(entry => {
+    const row = document.createElement('div');
+    row.className = 'song-credit-row';
+
+    if (entry.role) {
+      const roleSpan = document.createElement('span');
+      roleSpan.className = 'song-credit-role';
+      roleSpan.textContent = `${entry.role}:`;
+      row.appendChild(roleSpan);
+    }
+
+    const namesSpan = document.createElement('span');
+    namesSpan.className = 'song-credit-names';
+    namesSpan.textContent = entry.names;
+    row.appendChild(namesSpan);
+
+    list.appendChild(row);
+  });
+
+  card.appendChild(list);
+  container.appendChild(card);
+}
+
 function buildLyrics() {
   let headerContainer = document.getElementById('headerContainer');
   if (!headerContainer) {
@@ -259,6 +323,7 @@ function buildLyrics() {
   let title = "", artist = "", language = "Korean";
   let isEnglishOnly = false;
   let hasSongChords = false;
+  const creditsList = [];
 
   const blocks = songData.trim().split(/\n\s*\n/);
 
@@ -278,6 +343,8 @@ function buildLyrics() {
         }
       } else if (line.startsWith('Key:') || line.startsWith('K:')) {
         keyString = line.replace(/^(Key:|K:)/, '').trim();
+      } else {
+        parseCreditLine(line, creditsList);
       }
     });
 
@@ -437,12 +504,14 @@ function buildLyrics() {
       lyricsContainer.appendChild(blockDiv);
     }
   });
+
+  renderCreditsCard(creditsList, lyricsContainer);
 }
 
 function lineIsHeaderOrKey(lines) {
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i].trim();
-    if (l.startsWith('Title:') || l.startsWith('Artist:') || l.startsWith('Key:') || l.startsWith('K:') || l.startsWith('Language:') || l.startsWith('Lang:')) {
+    if (/^(Title:|Artist:|Key:|K:|Language:|Lang:|Credits?:|Lyrics?:|Composed(\s+by)?:|Composer:|Arranged(\s+by)?:|Arranger:|Produced(\s+by)?:|Producer:)/i.test(l)) {
       return true;
     }
   }
