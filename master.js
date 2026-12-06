@@ -302,6 +302,16 @@ function toggleCreditsCard(btnEl) {
   btnEl.setAttribute('aria-expanded', String(!isCollapsed));
 }
 
+function toggleSettingsPanel(btnEl) {
+  const panel = btnEl ? btnEl.closest('.top-control-panel') : document.querySelector('.top-control-panel');
+  if (!panel) return;
+  const isCollapsed = panel.classList.toggle('collapsed');
+  btnEl.setAttribute('aria-expanded', String(!isCollapsed));
+  if (!isCollapsed) {
+    fixChordCollisions();
+  }
+}
+
 function renderCreditsCard(creditsMap, container) {
   if (!creditsMap || creditsMap.size === 0 || !container) return;
 
@@ -311,10 +321,10 @@ function renderCreditsCard(creditsMap, container) {
 
   const toggleBtn = document.createElement('button');
   toggleBtn.type = 'button';
-  toggleBtn.className = 'song-credits-toggle';
+  toggleBtn.className = 'dropdown-toggle-btn song-credits-toggle';
   toggleBtn.setAttribute('aria-expanded', 'false');
   toggleBtn.onclick = function() { toggleCreditsCard(this); };
-  toggleBtn.innerHTML = `<span>Credits</span><span class="song-credits-chevron" aria-hidden="true">▾</span>`;
+  toggleBtn.innerHTML = `<span>Song Credits</span><span class="dropdown-chevron" aria-hidden="true">▾</span>`;
   card.appendChild(toggleBtn);
 
   const list = document.createElement('div');
@@ -410,6 +420,7 @@ function buildLyrics() {
   });
 
   const hasMemberKey = Boolean(keyString.trim());
+  const hasCredits = creditsMap.size > 0;
   document.body.classList.toggle('no-member-key', !hasMemberKey);
 
   if (title) {
@@ -425,10 +436,25 @@ function buildLyrics() {
     headerContainer.appendChild(h2);
   }
 
-  renderCreditsCard(creditsMap, headerContainer);
+  const dropdownsRow = document.createElement('div');
+  dropdownsRow.className = 'header-dropdowns-row' + (hasCredits ? ' has-credits' : '');
+
+  renderCreditsCard(creditsMap, dropdownsRow);
 
   const topPanel = document.createElement('div');
-  topPanel.className = 'top-control-panel';
+  topPanel.className = 'top-control-panel collapsed';
+  topPanel.setAttribute('aria-label', 'Song Settings');
+
+  const settingsToggleBtn = document.createElement('button');
+  settingsToggleBtn.type = 'button';
+  settingsToggleBtn.className = 'dropdown-toggle-btn settings-toggle';
+  settingsToggleBtn.setAttribute('aria-expanded', 'false');
+  settingsToggleBtn.onclick = function() { toggleSettingsPanel(this); };
+  settingsToggleBtn.innerHTML = `<span>Settings</span><span class="dropdown-chevron" aria-hidden="true">▾</span>`;
+  topPanel.appendChild(settingsToggleBtn);
+
+  const settingsBody = document.createElement('div');
+  settingsBody.className = 'settings-panel-body';
 
   const memberToggleHtml = hasMemberKey
     ? `<label class="toggle-pill"><input type="checkbox" id="showMember" checked onchange="updateView()"> Member</label>`
@@ -453,7 +479,7 @@ function buildLyrics() {
     ${chordsToggleHtml}
     ${languageTogglesHtml}
   `;
-  topPanel.appendChild(toolbarDiv);
+  settingsBody.appendChild(toolbarDiv);
 
   // Collapsible Member Key directly beneath the Member tick box
   if (hasMemberKey) {
@@ -474,7 +500,7 @@ function buildLyrics() {
       keyItem.innerHTML = `<span class="member-key-emoji">${emoji}</span> ${name}`;
       keyContainer.appendChild(keyItem);
     });
-    topPanel.appendChild(keyContainer);
+    settingsBody.appendChild(keyContainer);
   }
 
   // Collapsible Transpose controls directly beneath the Chords tick box
@@ -490,10 +516,12 @@ function buildLyrics() {
         <button onclick="transpose(1)">+</button>
       </div>
     `;
-    topPanel.appendChild(chordSubbar);
+    settingsBody.appendChild(chordSubbar);
   }
 
-  headerContainer.appendChild(topPanel);
+  topPanel.appendChild(settingsBody);
+  dropdownsRow.appendChild(topPanel);
+  headerContainer.appendChild(dropdownsRow);
 
   let currentMember = "";
 
