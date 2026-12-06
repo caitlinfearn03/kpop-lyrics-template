@@ -53,11 +53,21 @@ body {
 }
 
 /* ==========================================================================
-   Song Credits Card (Spotify-Style Grouped by Person, Collapsible)
+   Header Dropdowns Row (Song Credits + Settings)
    ========================================================================== */
-.song-credits-card {
+.header-dropdowns-row {
   max-width: 800px;
   margin: 0 auto 20px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.song-credits-card,
+.top-control-panel {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
   padding: 12px 16px;
   background-color: var(--surface-color);
   border: 1px solid var(--ui-border);
@@ -65,7 +75,7 @@ body {
   border-radius: 10px;
 }
 
-.song-credits-toggle {
+.dropdown-toggle-btn {
   width: 100%;
   display: flex;
   align-items: center;
@@ -82,13 +92,14 @@ body {
   cursor: pointer;
 }
 
-.song-credits-chevron {
+.dropdown-chevron {
   font-size: 1.1em;
   line-height: 1;
   transition: transform 0.2s ease;
 }
 
-.song-credits-card:not(.collapsed) .song-credits-chevron {
+.song-credits-card:not(.collapsed) .dropdown-chevron,
+.top-control-panel:not(.collapsed) .dropdown-chevron {
   transform: rotate(180deg);
 }
 
@@ -121,6 +132,43 @@ body {
 .song-credit-roles {
   font-size: 0.88em;
   color: var(--text-muted);
+}
+
+.settings-panel-body {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.top-control-panel.collapsed .settings-panel-body {
+  display: none;
+}
+
+/* Side-by-side toggle headers on larger screens; full-width body underneath */
+@media (min-width: 680px) {
+  .header-dropdowns-row.has-credits {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .header-dropdowns-row.has-credits .song-credits-card,
+  .header-dropdowns-row.has-credits .top-control-panel {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .header-dropdowns-row.has-credits .song-credits-card:not(.collapsed) .song-credits-list,
+  .header-dropdowns-row.has-credits .top-control-panel:not(.collapsed) .settings-panel-body {
+    flex-basis: 100%;
+    order: 10;
+  }
+
+  .header-dropdowns-row.has-credits .song-credits-card:not(.collapsed),
+  .header-dropdowns-row.has-credits .top-control-panel:not(.collapsed) {
+    display: flex;
+    flex-wrap: wrap;
+  }
 }
 
 /* ==========================================================================
@@ -258,15 +306,6 @@ body:not(.chords-disabled) .chord-only-line .inline-chord {
 /* ==========================================================================
    UI Controls & Toolbar
    ========================================================================== */
-.top-control-panel {
-  max-width: 800px;
-  margin: 0 auto 20px auto;
-  padding: 15px;
-  background-color: var(--surface-color);
-  border: 1px solid var(--ui-border);
-  border-radius: 12px;
-}
-
 .song-toolbar {
   display: flex;
   flex-wrap: wrap;
