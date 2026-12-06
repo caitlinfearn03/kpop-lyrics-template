@@ -56,6 +56,12 @@ function injectLayout() {
         <span id="scrollSpeedLabel">0</span>
         <button onclick="changeScrollSpeed(1)">+</button>
       </div>
+      <div class="toggle-pill" id="fontWidget">
+        Font: 
+        <button onclick="changeFontSize(-0.1)">-</button>
+        <span id="fontSizeLabel">100%</span>
+        <button onclick="changeFontSize(0.1)">+</button>
+      </div>
     `;
     document.body.appendChild(footer);
   }
@@ -424,6 +430,32 @@ function buildLyrics() {
   const topPanel = document.createElement('div');
   topPanel.className = 'top-control-panel';
 
+  const memberToggleHtml = hasMemberKey
+    ? `<label class="toggle-pill"><input type="checkbox" id="showMember" checked onchange="updateView()"> Member</label>`
+    : '';
+
+  const chordsToggleHtml = hasSongChords
+    ? `<label class="toggle-pill"><input type="checkbox" id="showChords" checked onchange="updateView()"> Chords</label>`
+    : '';
+
+  const languageTogglesHtml = isEnglishOnly
+    ? ''
+    : `
+      <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
+      <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
+      <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
+    `;
+
+  const toolbarDiv = document.createElement('div');
+  toolbarDiv.className = 'song-toolbar';
+  toolbarDiv.innerHTML = `
+    ${memberToggleHtml}
+    ${chordsToggleHtml}
+    ${languageTogglesHtml}
+  `;
+  topPanel.appendChild(toolbarDiv);
+
+  // Collapsible Member Key directly beneath the Member tick box
   if (hasMemberKey) {
     const keyContainer = document.createElement('div');
     keyContainer.className = 'member-key-container';
@@ -443,54 +475,24 @@ function buildLyrics() {
       keyContainer.appendChild(keyItem);
     });
     topPanel.appendChild(keyContainer);
-
-    const divider = document.createElement('hr');
-    divider.className = 'control-divider';
-    topPanel.appendChild(divider);
   }
 
-  const memberToggleHtml = hasMemberKey
-    ? `<label class="toggle-pill"><input type="checkbox" id="showMember" checked onchange="updateView()"> Member</label>`
-    : '';
-
-  const chordsToggleHtml = hasSongChords
-    ? `<label class="toggle-pill"><input type="checkbox" id="showChords" checked onchange="updateView()"> Chords</label>`
-    : '';
-
-  const languageTogglesHtml = isEnglishOnly
-    ? ''
-    : `
-      <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
-      <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
-      <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
-    `;
-
-  const transposeWidgetHtml = hasSongChords
-    ? `
+  // Collapsible Transpose controls directly beneath the Chords tick box
+  if (hasSongChords) {
+    const chordSubbar = document.createElement('div');
+    chordSubbar.className = 'chord-subbar';
+    chordSubbar.id = 'chordSubbar';
+    chordSubbar.innerHTML = `
       <div class="toggle-pill" id="transposeWidget">
         Transpose: 
         <button onclick="transpose(-1)">-</button>
         <span id="transposeLabel">0</span>
         <button onclick="transpose(1)">+</button>
       </div>
-    `
-    : '';
+    `;
+    topPanel.appendChild(chordSubbar);
+  }
 
-  const toolbarDiv = document.createElement('div');
-  toolbarDiv.className = 'song-toolbar';
-  toolbarDiv.innerHTML = `
-    ${memberToggleHtml}
-    ${chordsToggleHtml}
-    ${languageTogglesHtml}
-    <div class="toggle-pill">
-      Font: 
-      <button onclick="changeFontSize(-0.1)">-</button>
-      <span id="fontSizeLabel">100%</span>
-      <button onclick="changeFontSize(0.1)">+</button>
-    </div>
-    ${transposeWidgetHtml}
-  `;
-  topPanel.appendChild(toolbarDiv);
   headerContainer.appendChild(topPanel);
 
   let currentMember = "";
@@ -612,9 +614,10 @@ function updateView() {
   document.body.classList.toggle('chords-disabled', !chordsOn);
 
   const keyContainer = document.getElementById('memberKeyContainer');
-  const divider = document.querySelector('.control-divider');
   if (keyContainer) keyContainer.classList.toggle('hidden', !memberOn);
-  if (divider) divider.classList.toggle('hidden', !memberOn);
+
+  const chordSubbar = document.getElementById('chordSubbar');
+  if (chordSubbar) chordSubbar.classList.toggle('hidden', !chordsOn);
 
   document.querySelectorAll('.line-block').forEach(block => {
     const isChordOnly = block.getAttribute('data-chord-only') === 'true';
