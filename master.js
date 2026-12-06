@@ -232,27 +232,58 @@ function processInlineChords(text) {
   return result;
 }
 
-function parseCreditLine(line, creditsList) {
-  const creditMatch = line.match(/^(Credits?|Lyrics|Composed(?:\s+by)?|Composer|Arranged(?:\s+by)?|Arranger|Produced(?:\s+by)?|Producer):\s*(.+)$/i);
+function formatCreditRoleLabel(rawRole) {
+  const cleaned = rawRole.replace(/\s+by$/i, '').trim();
+  if (/^lyrics?$/i.test(cleaned)) return 'Lyricist';
+  if (/^(composed|composer)$/i.test(cleaned)) return 'Composer';
+  if (/^(arranged|arranger)$/i.test(cleaned)) return 'Arranger';
+  if (/^(produced|producer)$/i.test(cleaned)) return 'Producer';
+  return cleaned;
+}
+
+function addCreditAssignment(creditsMap, personName, roleLabel) {
+  const name = personName.trim();
+  const role = roleLabel.trim();
+  if (!name) return;
+
+  if (!creditsMap.has(name)) {
+    creditsMap.set(name, []);
+  }
+  const roles = creditsMap.get(name);
+  if (role && !roles.includes(role)) {
+    roles.push(role);
+  }
+}
+
+function parseCreditLine(line, creditsMap) {
+  const creditMatch = line.match(/^(Credits?|Lyrics|Composed(?:\s+by)?|Composer|Arranged(?:\s+by)?|Arranger|Produced(?:\s+by)?|Producer|Main\s+Artist|Artist\s+Credits?):\s*(.+)$/i);
   if (!creditMatch) return false;
 
   const rawRole = creditMatch[1].trim();
-  const names = creditMatch[2].trim();
-  if (!names) return true;
+  const content = creditMatch[2].trim();
+  if (!content) return true;
 
   if (/^credits?$/i.test(rawRole)) {
-    names.split('|').forEach(part => {
+    content.split('|').forEach(part => {
       const segment = part.trim();
       if (!segment) return;
       const subMatch = segment.match(/^([^:]+):\s*(.+)$/);
       if (subMatch) {
-        creditsList.push({ role: subMatch[1].trim(), names: subMatch[2].trim() });
+        const roleLabel = formatCreditRoleLabel(subMatch[1]);
+        subMatch[2].split(/,(?![^()]*\))/).forEach(person => {
+          addCreditAssignment(creditsMap, person, roleLabel);
+        });
       } else {
-        creditsList.push({ role: '', names: segment });
+        segment.split(/,(?![^()]*\))/).forEach(person => {
+          addCreditAssignment(creditsMap, person, '');
+        });
       }
     });
   } else {
-    creditsList.push({ role: rawRole, names });
+    const roleLabel = formatCreditRoleLabel(rawRole);
+    content.split(/,(?![^()]*\))/).forEach(person => {
+      addCreditAssignment(creditsMap, person, roleLabel);
+    });
   }
 
   return true;
@@ -265,8 +296,8 @@ function toggleCreditsCard(btnEl) {
   btnEl.setAttribute('aria-expanded', String(!isCollapsed));
 }
 
-function renderCreditsCard(creditsList, container) {
-  if (!creditsList || creditsList.length === 0 || !container) return;
+function renderCreditsCard(creditsMap, container) {
+  if (!creditsMap || creditsMap.size === 0 || !container) return;
 
   const card = document.createElement('section');
   card.className = 'song-credits-card collapsed';
@@ -283,21 +314,21 @@ function renderCreditsCard(creditsList, container) {
   const list = document.createElement('div');
   list.className = 'song-credits-list';
 
-  creditsList.forEach(entry => {
+  creditsMap.forEach((roles, personName) => {
     const row = document.createElement('div');
-    row.className = 'song-credit-row';
+    row.className = 'song-credit-person-entry';
 
-    if (entry.role) {
-      const roleSpan = document.createElement('span');
-      roleSpan.className = 'song-credit-role';
-      roleSpan.textContent = `${entry.role}:`;
-      row.appendChild(roleSpan);
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'song-credit-name';
+    nameSpan.textContent = personName;
+    row.appendChild(nameSpan);
+
+    if (roles && roles.length > 0) {
+      const rolesSpan = document.createElement('span');
+      rolesSpan.className = 'song-credit-roles';
+      rolesSpan.textContent = roles.join(' • ');
+      row.appendChild(rolesSpan);
     }
-
-    const namesSpan = document.createElement('span');
-    namesSpan.className = 'song-credit-names';
-    namesSpan.textContent = entry.names;
-    row.appendChild(namesSpan);
 
     list.appendChild(row);
   });
@@ -333,7 +364,7 @@ function buildLyrics() {
   let title = "", artist = "", language = "Korean";
   let isEnglishOnly = false;
   let hasSongChords = false;
-  const creditsList = [];
+  const creditsMap = new Map();
 
   const blocks = songData.trim().split(/\n\s*\n/);
 
@@ -354,7 +385,7 @@ function buildLyrics() {
       } else if (line.startsWith('Key:') || line.startsWith('K:')) {
         keyString = line.replace(/^(Key:|K:)/, '').trim();
       } else {
-        parseCreditLine(line, creditsList);
+        parseCreditLine(line, creditsMap);
       }
     });
 
@@ -388,8 +419,7 @@ function buildLyrics() {
     headerContainer.appendChild(h2);
   }
 
-  // Render collapsible credits right below the Artist
-  renderCreditsCard(creditsList, headerContainer);
+  renderCreditsCard(creditsMap, headerContainer);
 
   const topPanel = document.createElement('div');
   topPanel.className = 'top-control-panel';
@@ -522,7 +552,7 @@ function buildLyrics() {
 function lineIsHeaderOrKey(lines) {
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i].trim();
-    if (/^(Title:|Artist:|Key:|K:|Language:|Lang:|Credits?:|Lyrics?:|Composed(\s+by)?:|Composer:|Arranged(\s+by)?:|Arranger:|Produced(\s+by)?:|Producer:)/i.test(l)) {
+    if (/^(Title:|Artist:|Key:|K:|Language:|Lang:|Credits?:|Lyrics?:|Composed(\s+by)?:|Composer:|Arranged(\s+by)?:|Arranger:|Produced(\s+by)?:|Producer:|Main\s+Artist:|Artist\s+Credits?:)/i.test(l)) {
       return true;
     }
   }
