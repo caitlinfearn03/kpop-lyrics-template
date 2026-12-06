@@ -138,6 +138,9 @@ body {
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--ui-border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .top-control-panel.collapsed .settings-panel-body {
@@ -304,8 +307,55 @@ body:not(.chords-disabled) .chord-only-line .inline-chord {
 }
 
 /* ==========================================================================
-   UI Controls & Toolbar
+   UI Controls & Settings Sections
    ========================================================================== */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-border);
+}
+
+.settings-section:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.settings-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings-section-title {
+  font-size: 0.85em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.header-checkbox-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--text-color);
+  cursor: pointer;
+  user-select: none;
+}
+
+.header-checkbox-toggle input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--purple-brand);
+}
+
 .song-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -321,15 +371,6 @@ body:not(.chords-disabled) .chord-only-line .inline-chord {
   justify-content: center;
   gap: 10px;
   align-items: center;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ui-border);
-}
-
-.settings-panel-body > .member-key-container:first-child {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
 }
 
 .member-key-item {
@@ -361,15 +402,6 @@ body:not(.chords-disabled) .chord-only-line .inline-chord {
   justify-content: center;
   gap: 10px;
   align-items: center;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ui-border);
-}
-
-.settings-panel-body > .chord-subbar:first-child {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
 }
 
 .toggle-pill {
@@ -383,6 +415,7 @@ body:not(.chords-disabled) .chord-only-line .inline-chord {
   border-radius: 20px;
   cursor: pointer;
   user-select: none;
+  font-size: 0.9em;
 }
 
 .toggle-pill input[type="checkbox"] {
