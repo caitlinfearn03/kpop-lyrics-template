@@ -258,17 +258,27 @@ function parseCreditLine(line, creditsList) {
   return true;
 }
 
+function toggleCreditsCard(btnEl) {
+  const card = btnEl ? btnEl.closest('.song-credits-card') : document.querySelector('.song-credits-card');
+  if (!card) return;
+  const isCollapsed = card.classList.toggle('collapsed');
+  btnEl.setAttribute('aria-expanded', String(!isCollapsed));
+}
+
 function renderCreditsCard(creditsList, container) {
   if (!creditsList || creditsList.length === 0 || !container) return;
 
   const card = document.createElement('section');
-  card.className = 'song-credits-card';
+  card.className = 'song-credits-card collapsed';
   card.setAttribute('aria-label', 'Song Credits');
 
-  const heading = document.createElement('h3');
-  heading.className = 'song-credits-title';
-  heading.textContent = 'Credits';
-  card.appendChild(heading);
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'song-credits-toggle';
+  toggleBtn.setAttribute('aria-expanded', 'false');
+  toggleBtn.onclick = function() { toggleCreditsCard(this); };
+  toggleBtn.innerHTML = `<span>Credits</span><span class="song-credits-chevron" aria-hidden="true">▾</span>`;
+  card.appendChild(toggleBtn);
 
   const list = document.createElement('div');
   list.className = 'song-credits-list';
@@ -377,6 +387,9 @@ function buildLyrics() {
     h2.textContent = artist;
     headerContainer.appendChild(h2);
   }
+
+  // Render collapsible credits right below the Artist
+  renderCreditsCard(creditsList, headerContainer);
 
   const topPanel = document.createElement('div');
   topPanel.className = 'top-control-panel';
@@ -504,8 +517,6 @@ function buildLyrics() {
       lyricsContainer.appendChild(blockDiv);
     }
   });
-
-  renderCreditsCard(creditsList, lyricsContainer);
 }
 
 function lineIsHeaderOrKey(lines) {
