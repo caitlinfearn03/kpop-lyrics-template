@@ -320,9 +320,16 @@ body:not(.chords-disabled) .chord-only-line .inline-chord {
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+  align-items: center;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--ui-border);
+}
+
+.settings-panel-body > .member-key-container:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .member-key-item {
@@ -357,6 +364,12 @@ body:not(.chords-disabled) .chord-only-line .inline-chord {
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--ui-border);
+}
+
+.settings-panel-body > .chord-subbar:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .toggle-pill {
