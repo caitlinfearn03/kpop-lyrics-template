@@ -155,6 +155,13 @@ body {
     align-items: flex-start;
   }
 
+   @media (min-width: 680px) {
+  .header-dropdowns-row.has-single-dropdown .song-credits-card,
+  .header-dropdowns-row.has-single-dropdown .top-control-panel {
+    flex: 1 1 100%;
+  }
+}
+
   .header-dropdowns-row.has-credits .song-credits-card,
   .header-dropdowns-row.has-credits .top-control-panel {
     flex: 1 1 0;
