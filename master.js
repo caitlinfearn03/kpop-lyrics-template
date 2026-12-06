@@ -421,6 +421,9 @@ function buildLyrics() {
 
   const hasMemberKey = Boolean(keyString.trim());
   const hasCredits = creditsMap.size > 0;
+  const hasAnySettings = !isEnglishOnly || hasMemberKey || hasSongChords;
+  const visibleDropdownCount = (hasCredits ? 1 : 0) + (hasAnySettings ? 1 : 0);
+
   document.body.classList.toggle('no-member-key', !hasMemberKey);
 
   if (title) {
@@ -436,109 +439,116 @@ function buildLyrics() {
     headerContainer.appendChild(h2);
   }
 
-  const dropdownsRow = document.createElement('div');
-  dropdownsRow.className = 'header-dropdowns-row' + (hasCredits ? ' has-credits' : '');
+  if (visibleDropdownCount > 0) {
+    const dropdownsRow = document.createElement('div');
+    dropdownsRow.className = 'header-dropdowns-row' +
+      (hasCredits && hasAnySettings ? ' has-credits' : '') +
+      (visibleDropdownCount === 1 ? ' has-single-dropdown' : '');
 
-  renderCreditsCard(creditsMap, dropdownsRow);
+    renderCreditsCard(creditsMap, dropdownsRow);
 
-  const topPanel = document.createElement('div');
-  topPanel.className = 'top-control-panel collapsed';
-  topPanel.setAttribute('aria-label', 'Song Settings');
+    if (hasAnySettings) {
+      const topPanel = document.createElement('div');
+      topPanel.className = 'top-control-panel collapsed';
+      topPanel.setAttribute('aria-label', 'Song Settings');
 
-  const settingsToggleBtn = document.createElement('button');
-  settingsToggleBtn.type = 'button';
-  settingsToggleBtn.className = 'dropdown-toggle-btn settings-toggle';
-  settingsToggleBtn.setAttribute('aria-expanded', 'false');
-  settingsToggleBtn.onclick = function() { toggleSettingsPanel(this); };
-  settingsToggleBtn.innerHTML = `<span>Settings</span><span class="dropdown-chevron" aria-hidden="true">▾</span>`;
-  topPanel.appendChild(settingsToggleBtn);
+      const settingsToggleBtn = document.createElement('button');
+      settingsToggleBtn.type = 'button';
+      settingsToggleBtn.className = 'dropdown-toggle-btn settings-toggle';
+      settingsToggleBtn.setAttribute('aria-expanded', 'false');
+      settingsToggleBtn.onclick = function() { toggleSettingsPanel(this); };
+      settingsToggleBtn.innerHTML = `<span>Settings</span><span class="dropdown-chevron" aria-hidden="true">▾</span>`;
+      topPanel.appendChild(settingsToggleBtn);
 
-  const settingsBody = document.createElement('div');
-  settingsBody.className = 'settings-panel-body';
+      const settingsBody = document.createElement('div');
+      settingsBody.className = 'settings-panel-body';
 
-  // 1. Lyrics section
-  if (!isEnglishOnly) {
-    const lyricsSection = document.createElement('div');
-    lyricsSection.className = 'settings-section';
-    lyricsSection.innerHTML = `
-      <div class="settings-section-header">
-        <span class="settings-section-title">Lyrics</span>
-      </div>
-      <div class="song-toolbar">
-        <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
-        <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
-        <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
-      </div>
-    `;
-    settingsBody.appendChild(lyricsSection);
+      // 1. Lyrics section
+      if (!isEnglishOnly) {
+        const lyricsSection = document.createElement('div');
+        lyricsSection.className = 'settings-section';
+        lyricsSection.innerHTML = `
+          <div class="settings-section-header">
+            <span class="settings-section-title">Lyrics</span>
+          </div>
+          <div class="song-toolbar">
+            <label class="toggle-pill"><input type="checkbox" id="showHangul" checked onchange="updateView()"> ${language}</label>
+            <label class="toggle-pill"><input type="checkbox" id="showRoman" checked onchange="updateView()"> Romanized</label>
+            <label class="toggle-pill"><input type="checkbox" id="showEnglish" checked onchange="updateView()"> English</label>
+          </div>
+        `;
+        settingsBody.appendChild(lyricsSection);
+      }
+
+      // 2. Members section (tick box in section header + member key filter pills)
+      if (hasMemberKey) {
+        const membersSection = document.createElement('div');
+        membersSection.className = 'settings-section';
+
+        const membersHeader = document.createElement('div');
+        membersHeader.className = 'settings-section-header';
+        membersHeader.innerHTML = `
+          <span class="settings-section-title">Members</span>
+          <label class="header-checkbox-toggle">
+            <input type="checkbox" id="showMember" checked onchange="updateView()">
+            <span>Show</span>
+          </label>
+        `;
+        membersSection.appendChild(membersHeader);
+
+        const keyContainer = document.createElement('div');
+        keyContainer.className = 'member-key-container';
+        keyContainer.id = 'memberKeyContainer';
+
+        keyString.split(/[\|,;]/).forEach(item => {
+          const trimmed = item.trim();
+          if (!trimmed) return;
+          const parts = trimmed.split('=');
+          let emoji = parts.length === 2 ? parts[0].trim() : trimmed.split(/\s/)[0];
+          let name = parts.length === 2 ? parts[1].trim() : trimmed.substring(emoji.length).trim();
+
+          const keyItem = document.createElement('span');
+          keyItem.className = 'member-key-item';
+          keyItem.setAttribute('data-emoji', emoji);
+          keyItem.onclick = function() { toggleMemberFilter(emoji); };
+          keyItem.innerHTML = `<span class="member-key-emoji">${emoji}</span> ${name}`;
+          keyContainer.appendChild(keyItem);
+        });
+
+        membersSection.appendChild(keyContainer);
+        settingsBody.appendChild(membersSection);
+      }
+
+      // 3. Chords section (tick box in section header + Transpose control)
+      if (hasSongChords) {
+        const chordsSection = document.createElement('div');
+        chordsSection.className = 'settings-section';
+        chordsSection.innerHTML = `
+          <div class="settings-section-header">
+            <span class="settings-section-title">Chords</span>
+            <label class="header-checkbox-toggle">
+              <input type="checkbox" id="showChords" checked onchange="updateView()">
+              <span>Show</span>
+            </label>
+          </div>
+          <div class="chord-subbar" id="chordSubbar">
+            <div class="toggle-pill" id="transposeWidget">
+              Transpose: 
+              <button onclick="transpose(-1)">-</button>
+              <span id="transposeLabel">0</span>
+              <button onclick="transpose(1)">+</button>
+            </div>
+          </div>
+        `;
+        settingsBody.appendChild(chordsSection);
+      }
+
+      topPanel.appendChild(settingsBody);
+      dropdownsRow.appendChild(topPanel);
+    }
+
+    headerContainer.appendChild(dropdownsRow);
   }
-
-  // 2. Members section (tick box in section header + member key filter pills)
-  if (hasMemberKey) {
-    const membersSection = document.createElement('div');
-    membersSection.className = 'settings-section';
-
-    const membersHeader = document.createElement('div');
-    membersHeader.className = 'settings-section-header';
-    membersHeader.innerHTML = `
-      <span class="settings-section-title">Members</span>
-      <label class="header-checkbox-toggle">
-        <input type="checkbox" id="showMember" checked onchange="updateView()">
-        <span>Show</span>
-      </label>
-    `;
-    membersSection.appendChild(membersHeader);
-
-    const keyContainer = document.createElement('div');
-    keyContainer.className = 'member-key-container';
-    keyContainer.id = 'memberKeyContainer';
-
-    keyString.split(/[\|,;]/).forEach(item => {
-      const trimmed = item.trim();
-      if (!trimmed) return;
-      const parts = trimmed.split('=');
-      let emoji = parts.length === 2 ? parts[0].trim() : trimmed.split(/\s/)[0];
-      let name = parts.length === 2 ? parts[1].trim() : trimmed.substring(emoji.length).trim();
-
-      const keyItem = document.createElement('span');
-      keyItem.className = 'member-key-item';
-      keyItem.setAttribute('data-emoji', emoji);
-      keyItem.onclick = function() { toggleMemberFilter(emoji); };
-      keyItem.innerHTML = `<span class="member-key-emoji">${emoji}</span> ${name}`;
-      keyContainer.appendChild(keyItem);
-    });
-
-    membersSection.appendChild(keyContainer);
-    settingsBody.appendChild(membersSection);
-  }
-
-  // 3. Chords section (tick box in section header + Transpose control)
-  if (hasSongChords) {
-    const chordsSection = document.createElement('div');
-    chordsSection.className = 'settings-section';
-    chordsSection.innerHTML = `
-      <div class="settings-section-header">
-        <span class="settings-section-title">Chords</span>
-        <label class="header-checkbox-toggle">
-          <input type="checkbox" id="showChords" checked onchange="updateView()">
-          <span>Show</span>
-        </label>
-      </div>
-      <div class="chord-subbar" id="chordSubbar">
-        <div class="toggle-pill" id="transposeWidget">
-          Transpose: 
-          <button onclick="transpose(-1)">-</button>
-          <span id="transposeLabel">0</span>
-          <button onclick="transpose(1)">+</button>
-        </div>
-      </div>
-    `;
-    settingsBody.appendChild(chordsSection);
-  }
-
-  topPanel.appendChild(settingsBody);
-  dropdownsRow.appendChild(topPanel);
-  headerContainer.appendChild(dropdownsRow);
 
   let currentMember = "";
 
